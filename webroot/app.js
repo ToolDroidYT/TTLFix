@@ -5,7 +5,7 @@ let seq = 0,
     busy = false,
     enabled = false;
 function run(action) {
-    if (!['status', 'on', 'off'].includes(action))
+    if (!['status', 'on', 'off'].includes(action) && !/^setttl (64|128|255)$/.test(action))
         return Promise.reject(new Error('Invalid action'));
     if (!window.ksu || typeof window.ksu.exec !== 'function')
         return Promise.reject(new Error('Open this page in KernelSU Manager.'));
@@ -43,11 +43,11 @@ function render(s) {
     enabled = s.enabled === '1';
     const state = s.service === 'stopped' ? 'error' : s.state || 'waiting';
     const labels = {
-        active: ['Active', 'TTL rewriting active'],
-        disabled: ['Off', 'TTL rewriting off'],
-        waiting: ['Waiting', 'Ready when tethering starts'],
-        conflict: ['Conflict', 'Priority already in use'],
-        error: ['Attention', 'Check service status'],
+        active: ['Active', 'TTL rewriting'],
+        disabled: ['Off', 'TTL rewriting'],
+        waiting: ['Waiting', 'TTL rewriting'],
+        conflict: ['Conflict', 'TTL rewriting'],
+        error: ['Attention', 'TTL rewriting'],
     };
     const [label, headline] = labels[state] || labels.error;
     $('hero').dataset.state = state;
@@ -66,13 +66,15 @@ function render(s) {
     $('service').textContent = s.service === 'running' ? 'Running' : 'Stopped';
     $('selinux').textContent = s.selinux || 'Unknown';
     $('toggle').setAttribute('aria-checked', String(enabled));
+    $('ttl-select').value = ['64', '128', '255'].includes(s.ttl) ? s.ttl : '64';
 }
 function error(e) {
     $('hero').dataset.state = 'error';
     $('state').textContent = 'Unavailable';
-    $('headline').textContent = 'Unable to connect';
+    $('headline').textContent = 'TTL rewriting';
     $('detail').textContent = e.message;
     $('toggle').disabled = true;
+    $('ttl-select').disabled = true;
 }
 async function refresh() {
     if (busy) return;
@@ -81,6 +83,7 @@ async function refresh() {
     try {
         render(parse(await run('status')));
         $('toggle').disabled = false;
+        $('ttl-select').disabled = false;
     } catch (e) {
         error(e);
     } finally {
@@ -99,6 +102,24 @@ $('toggle').addEventListener('click', async () => {
         $('detail').textContent =
             'Preference saved. Applying within a few seconds…';
         $('toggle').disabled = false;
+    } catch (e) {
+        error(e);
+    } finally {
+        busy = false;
+    }
+});
+$('ttl-select').addEventListener('change', async () => {
+    if (busy) return;
+    const target = $('ttl-select').value;
+    if (!['64', '128', '255'].includes(target)) return;
+    busy = true;
+    $('ttl-select').disabled = true;
+    try {
+        await run('setttl ' + target);
+        render(parse(await run('status')));
+        $('detail').textContent = 'Target saved. Applying within a few seconds…';
+        $('toggle').disabled = false;
+        $('ttl-select').disabled = false;
     } catch (e) {
         error(e);
     } finally {

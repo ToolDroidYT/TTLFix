@@ -12,7 +12,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
 
 ## Feather-derived Lucide icons — MIT License
 
-The `arrow-up-right`, `arrow-right`, `check`, `info`, and `radio` icons are derived from Feather.
+The `arrow-up-right`, `arrow-right`, `check`, `chevron-down`, `info`, and `radio` icons are derived from Feather.
 
 Copyright (c) 2013-present Cole Bemis
 

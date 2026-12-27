@@ -16,15 +16,20 @@ const path = require('path');
         page.on('pageerror', (e) => errors.push(e.message));
         await page.addInitScript(() => {
             let enabled = false;
+            let target = 64;
             window.ksu = {
                 exec(command, opts, callback) {
                     if (command.endsWith(' on')) enabled = true;
                     if (command.endsWith(' off')) enabled = false;
+                    const match = command.match(/ setttl (64|128|255)$/);
+                    if (match) target = Number(match[1]);
                     const status =
                         'enabled=' +
                         Number(enabled) +
                         '\nstate=' +
                         (enabled ? 'active' : 'disabled') +
+                        '\nttl=' +
+                        target +
                         '\nupstream=wlan0\nattached=' +
                         (enabled ? 'yes' : 'no') +
                         '\ndetail=Test status\nservice=running\nselinux=Enforcing\n';
@@ -38,18 +43,21 @@ const path = require('path');
         );
         await page
             .locator('#headline')
-            .getByText('TTL rewriting off')
+            .getByText('TTL rewriting')
             .waitFor();
         await page.getByRole('switch').click();
         await page
             .locator('#headline')
-            .getByText('TTL rewriting active')
+            .getByText('TTL rewriting')
             .waitFor();
         if (
             (await page.getByRole('switch').getAttribute('aria-checked')) !==
             'true'
         )
             throw Error('Toggle did not enable');
+        await page.locator('#ttl-select').selectOption('128');
+        if ((await page.locator('#ttl-select').inputValue()) !== '128')
+            throw Error('Target TTL did not update');
         await page.screenshot({
             path: path.resolve(__dirname, '../../ttlfix-preview.png'),
             fullPage: true,
@@ -57,7 +65,7 @@ const path = require('path');
         await page.getByRole('switch').click();
         await page
             .locator('#headline')
-            .getByText('TTL rewriting off')
+            .getByText('TTL rewriting')
             .waitFor();
         if (
             await page.evaluate(

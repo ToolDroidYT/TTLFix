@@ -7,6 +7,7 @@ with tempfile.TemporaryDirectory() as td:
     state=root/"state"; net=root/"net"; net.mkdir()
     for i in ("wlan0","wlan2"): (net/i).mkdir()
     mod=root/"module"; (mod/"bin").mkdir(parents=True)
+    for ttl in (64,128,255): (mod/"bin"/f"ttlfix-{ttl}.bpf.o").write_bytes(b"object")
     pin=root/"ttlfix_ksu"
     script=mod/"bin"/"ttlfixctl.sh"
     script.write_text(src.read_text().replace("/data/adb/ttlfix-config",str(state)).replace("/sys/fs/bpf/ttlfix_ksu",str(pin)).replace("/sys/class/net",str(net)).replace('case "${1:-status}" in','case "${1:-status}" in\n    once) reconcile;;'))
@@ -23,7 +24,11 @@ del) [ "$*" = "filter del dev $4 ingress protocol ip pref 1 handle 0x544c bpf" ]
 esac
 ''')
     (mocks/"bpftool").write_text('''#!/bin/sh
-case "$2" in load) touch "$4";; show) [ -e "$4" ] && echo "508: sched_cls name ttlfix tag abc";; *) exit 99;; esac
+case "$2" in
+load) touch "$4"; target=${3##*ttlfix-}; target=${target%.bpf.o}; echo "ttlfix_$target" > "$4.name";;
+show) [ -e "$4" ] && echo "508: sched_cls name $(cat "$4.name") tag abc";;
+*) exit 99;;
+esac
 ''')
     (mocks/"dumpsys").write_text('#!/bin/sh\ncat "$MOCKDIR/dump"\n')
     (mocks/"getenforce").write_text('#!/bin/sh\necho Enforcing\n')
@@ -41,6 +46,16 @@ case "$2" in load) touch "$4";; show) [ -e "$4" ] && echo "508: sched_cls name t
     run("once"); check("disabled")
     run("on"); run("once"); check("active")
     assert native in f.read_text() and "ttlfix_ksu" in f.read_text()
+    assert "ttl=64" in run("status") and "ttlfix_64" in (pin.with_name(pin.name+".name")).read_text()
+    invalid=subprocess.run(["sh",str(script),"setttl","12"],env=env,capture_output=True)
+    assert invalid.returncode==2 and "ttl=64" in run("status")
+    pin.unlink()
+    subprocess.check_call(["sh",str(script),"setttl","128"],env=env)
+    run("once"); check("active")
+    assert "ttl=128" in run("status") and "ttlfix_128" in pin.with_name(pin.name+".name").read_text()
+    subprocess.check_call(["sh",str(script),"setttl","255"],env=env)
+    run("once"); check("active")
+    assert "ttl=255" in run("status") and "ttlfix_255" in pin.with_name(pin.name+".name").read_text()
     # A failed tc query must not be treated as an empty filter list.
     run("once", {"FAIL_TC_SHOW":"1"}); check("error")
     assert "ttlfix_ksu" in f.read_text()
@@ -57,4 +72,4 @@ case "$2" in load) touch "$4";; show) [ -e "$4" ] && echo "508: sched_cls name t
     run("off"); run("once"); check("disabled"); assert f.read_text()==native
     run("toggle"); run("once"); check("active")
     run("cleanup"); assert f.read_text()==native and not pin.exists()
-    print("PASS: off by default, toggle, attach, reattach, upstream change, waiting, priority conflict, native preservation, cleanup")
+    print("PASS: default target, target changes, toggle, attach, reattach, upstream change, waiting, priority conflict, native preservation, cleanup")

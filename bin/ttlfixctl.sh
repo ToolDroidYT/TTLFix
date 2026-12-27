@@ -6,7 +6,6 @@ export PATH
 umask 077
 STATE=/data/adb/ttlfix-config
 PIN=/sys/fs/bpf/ttlfix_ksu
-OBJ="$MODDIR/bin/ttlfix.bpf.o"
 PREF=1
 HANDLE=0x544c
 mkdir -p "$STATE" || exit 1
@@ -19,9 +18,18 @@ running() {
 	tr '\000' ' ' <"/proc/$pid/cmdline" 2>/dev/null | grep -Fq "$MODDIR/bin/ttlfixctl.sh daemon"
 }
 enabled() { [ "$(cat "$STATE/enabled" 2>/dev/null)" = 1 ]; }
+target_ttl() {
+	value=$(cat "$STATE/ttl" 2>/dev/null) || value=64
+	case "$value" in 64 | 128 | 255) printf '%s\n' "$value" ;; *) printf '64\n' ;; esac
+}
 set_enabled() {
 	printf '%s\n' "$1" >"$STATE/enabled.$$" &&
 		mv -f "$STATE/enabled.$$" "$STATE/enabled"
+}
+set_ttl() {
+	case "$1" in 64 | 128 | 255) ;; *) return 1 ;; esac
+	printf '%s\n' "$1" >"$STATE/ttl.$$" &&
+		mv -f "$STATE/ttl.$$" "$STATE/ttl"
 }
 status_write() {
 	printf 'state=%s\nupstream=%s\nattached=%s\ndetail=%s\n' "$1" "$2" "$3" "$4" >"$STATE/status.$$" &&
@@ -39,6 +47,16 @@ owned() {
 occupied() {
 	listing=$(filters "$1") || return 2
 	printf '%s\n' "$listing" | awk '$1=="filter" && $2=="protocol" && $3=="ip" && $4=="pref" && $5=="1" {found=1} END {exit !found}'
+}
+pinned_ttl() {
+	bpftool prog show pinned "$PIN" >"$STATE/pin.log" 2>&1 || return 1
+	name=$(awk '$2=="sched_cls" { for (i=1;i<=NF;i++) if ($i=="name") { print $(i+1); exit } }' "$STATE/pin.log")
+	case "$name" in
+	ttlfix | ttlfix_64) printf '64\n' ;;
+	ttlfix_128) printf '128\n' ;;
+	ttlfix_255) printf '255\n' ;;
+	*) return 1 ;;
+	esac
 }
 detach_except() {
 	# Never delete qdiscs, whole priorities, or unrecognized handles.
@@ -80,6 +98,7 @@ reconcile() {
 		else status_write error - unknown "Could not remove owned filter"; fi
 		return
 	fi
+	ttl=$(target_ttl)
 	iface=$(upstream) || iface=
 	if ! detach_except "$iface"; then
 		status_write error - unknown "Could not remove old owned filter"
@@ -89,9 +108,44 @@ reconcile() {
 		status_write waiting - no "Start Wi-Fi tethering"
 		return
 	fi
+	if [ -e "$PIN" ]; then
+		loaded_ttl=$(pinned_ttl) || {
+			status_write error "$iface" unknown "Unexpected pinned program"
+			return
+		}
+		if [ "$loaded_ttl" != "$ttl" ]; then
+			if ! detach_except "__ttlfix_no_iface__"; then
+				status_write error - unknown "Could not detach the previous target"
+				return
+			fi
+			rm -f "$PIN" || {
+				status_write error "$iface" no "Could not replace pinned program"
+				return
+			}
+			[ ! -e "$PIN" ] || {
+				status_write error "$iface" no "Could not replace pinned program"
+				return
+			}
+		fi
+	fi
 	if owned "$iface"; then
-		status_write active "$iface" yes "Owned classifier attached"
-		return
+		if [ -e "$PIN" ]; then
+			status_write active "$iface" yes "Owned classifier attached; target TTL $ttl"
+			return
+		fi
+		tc filter del dev "$iface" ingress protocol ip pref "$PREF" handle "$HANDLE" bpf >/dev/null 2>&1 || {
+			status_write error "$iface" unknown "Could not replace an unpinned classifier"
+			return
+		}
+		if owned "$iface"; then
+			status_write error "$iface" unknown "Could not replace an unpinned classifier"
+			return
+		else
+			[ "$?" -eq 1 ] || {
+				status_write error "$iface" unknown "Could not verify classifier removal"
+				return
+			}
+		fi
 	else
 		[ "$?" -eq 1 ] || {
 			status_write error "$iface" unknown "Could not inspect ingress filters"
@@ -116,13 +170,21 @@ reconcile() {
 		return
 	fi
 	if [ ! -e "$PIN" ]; then
-		if ! bpftool prog load "$OBJ" "$PIN" type classifier >"$STATE/load.log" 2>&1; then
+		obj="$MODDIR/bin/ttlfix-$ttl.bpf.o"
+		if [ ! -s "$obj" ]; then
+			status_write error "$iface" no "BPF object for target TTL $ttl is missing"
+			return
+		fi
+		if ! bpftool prog load "$obj" "$PIN" type classifier >"$STATE/load.log" 2>&1; then
 			status_write error "$iface" no "BPF load failed; see load.log"
 			return
 		fi
 	fi
-	if ! bpftool prog show pinned "$PIN" >"$STATE/pin.log" 2>&1 ||
-		! grep -q 'sched_cls.*name ttlfix' "$STATE/pin.log"; then
+	loaded_ttl=$(pinned_ttl) || {
+		status_write error "$iface" no "Unexpected pinned program"
+		return
+	}
+	if [ "$loaded_ttl" != "$ttl" ]; then
 		status_write error "$iface" no "Unexpected pinned program"
 		return
 	fi
@@ -131,7 +193,7 @@ reconcile() {
 		return
 	fi
 	if owned "$iface"; then
-		status_write active "$iface" yes "Owned classifier attached"
+		status_write active "$iface" yes "Owned classifier attached; target TTL $ttl"
 	else
 		status_write error "$iface" unknown "Attachment identity not confirmed"
 	fi
@@ -146,8 +208,16 @@ else
 	set_enabled 1
 	echo Enabled
 fi ;;
+setttl)
+	if [ "$#" -ne 2 ] || ! set_ttl "${2:-}"; then
+		echo "Usage: ttlfixctl.sh setttl 64|128|255" >&2
+		exit 2
+	fi
+	printf 'Target TTL set to %s; service will reconcile shortly.\n' "$2"
+	;;
 status)
 	if enabled; then echo enabled=1; else echo enabled=0; fi
+	printf 'ttl=%s\n' "$(target_ttl)"
 	if [ -r "$STATE/status" ]; then cat "$STATE/status"; else
 		status_write waiting - no "Waiting for service"
 		cat "$STATE/status"
@@ -183,14 +253,14 @@ cleanup)
 	fi
 	detach_except "" || exit 1
 	if [ -e "$PIN" ]; then
-		bpftool prog show pinned "$PIN" 2>/dev/null | grep -q 'sched_cls.*name ttlfix' || exit 1
+		pinned_ttl >/dev/null || exit 1
 		rm -f "$PIN" || exit 1
 	fi
-	rm -f "$STATE/enabled" "$STATE/status" "$STATE/pid" "$STATE/bootid" "$STATE/stop" "$STATE/load.log" "$STATE/pin.log" "$STATE/attach.log"
+	rm -f "$STATE/enabled" "$STATE/ttl" "$STATE/status" "$STATE/pid" "$STATE/bootid" "$STATE/stop" "$STATE/load.log" "$STATE/pin.log" "$STATE/attach.log"
 	rmdir "$STATE" 2>/dev/null || :
 	;;
 *)
-	echo "Usage: ttlfixctl.sh on|off|toggle|status|daemon|cleanup" >&2
+	echo "Usage: ttlfixctl.sh on|off|toggle|setttl 64|128|255|status|daemon|cleanup" >&2
 	exit 2
 	;;
 esac

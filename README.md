@@ -1,17 +1,18 @@
 # TTLFix
 
-KernelSU module for the POCO F7 (ARM64, Android GKI 6.6). When enabled, its IPv4 TC classifier changes packets with TTL 1 to TTL 64 and repairs the IP checksum. IPv6 and other TTL values are unchanged. Use only on networks you are authorized to share.
+KernelSU module for the POCO F7 (ARM64, Android GKI 6.6). When enabled, its IPv4 TC classifier changes packets with TTL 1 to a selected target (64, 128, or 255) and repairs the IP checksum. IPv6 and other TTL values are unchanged. Use only on networks you are authorized to share.
 
 ## Install and use
 
 Build `dist/TTLFix.zip`, then install it in KernelSU Manager under **Modules → Install from storage** and reboot. This is not a recovery ZIP. The runtime toggle is in the module WebUI or Action button; it starts off on fresh installs and persists across reboot and upgrades. The manager's module enable switch is separate.
 
-Start the hotspot while connected to Wi-Fi. The service follows Android's reported tethering interfaces and retries about every four seconds. To check from a hotspot client, run `ping -4 -c 10 1.1.1.1`; with ordinary IPv4 forwarding, modified replies normally arrive with TTL 63. Check TCP/HTTPS too.
+Choose the target TTL in the WebUI. The selection persists across reboot and updates the attached classifier within a few seconds. Start the hotspot while connected to Wi-Fi. The service follows Android's reported tethering interfaces and retries about every four seconds. To check from a hotspot client, run `ping -4 -c 10 1.1.1.1`; with ordinary IPv4 forwarding, a target of 64 normally yields replies with TTL 63. Check TCP/HTTPS too.
 
-CLI (replace `status` with `on` or `off`):
+CLI commands:
 
 ```sh
 adb shell 'su -c "/system/bin/sh /data/adb/modules/ttlfix/bin/ttlfixctl.sh status"'
+adb shell 'su -c "/system/bin/sh /data/adb/modules/ttlfix/bin/ttlfixctl.sh setttl 128"'
 ```
 
 Status shows the saved preference and observed service state separately; allow a few seconds after toggling.
@@ -26,7 +27,7 @@ Status shows the saved preference and observed service state separately; allow a
 
 ## Build and development
 
-Requires pnpm, Python 3, `zip`, `readelf`, and either Clang with libbpf headers or a supported LLVM shared library. `shfmt`, `shellcheck`, and `clang-format` are needed for formatting and lint scripts.
+Requires pnpm, Python 3, `readelf`, and either Clang with libbpf headers or a supported LLVM shared library. `shfmt`, `shellcheck`, and `clang-format` are needed for formatting and lint scripts.
 
 ```sh
 pnpm build            # release ZIP: dist/TTLFix.zip
@@ -38,4 +39,4 @@ pnpm test             # core tests
 pnpm test:webui       # optional Playwright test
 ```
 
-Clang builds use `-O2` for release and `-O0 -g` for debug. The LLVM IR fallback uses one fixed profile for both.
+Builds compile a BPF object for each supported target TTL. Clang uses `-O2` for release and `-O0 -g` for debug; the LLVM IR fallback uses one fixed profile for both. Python's standard library creates the ZIP archive.

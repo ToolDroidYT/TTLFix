@@ -10,11 +10,15 @@ release) cflags='-O2' ;;
 	exit 2
 	;;
 esac
-if command -v clang >/dev/null && [ -f /usr/include/bpf/bpf_helpers.h ]; then
-	# cflags intentionally undergo word splitting into compiler arguments.
-	# shellcheck disable=SC2086
-	clang $cflags -target bpfel -c src/ttlfix.bpf.c -o bin/ttlfix.bpf.o
-else
-	python3 src/build-llvm.py
-fi
+for ttl in 64 128 255; do
+	output="bin/ttlfix-$ttl.bpf.o"
+	if command -v clang >/dev/null && [ -f /usr/include/bpf/bpf_helpers.h ]; then
+		# cflags intentionally undergo word splitting into compiler arguments.
+		# shellcheck disable=SC2086
+		clang $cflags -DTTLFIX_TARGET_TTL="$ttl" -target bpfel -c src/ttlfix.bpf.c -o "$output"
+	else
+		python3 src/build-llvm.py "$ttl" "$output"
+	fi
+done
+cp bin/ttlfix-64.bpf.o bin/ttlfix.bpf.o
 readelf -h bin/ttlfix.bpf.o

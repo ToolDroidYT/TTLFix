@@ -4,6 +4,7 @@ const assert = require('node:assert/strict'),
     fs = require('node:fs'),
     path = require('node:path');
 let enabled = false,
+    targetTTL = '64',
     calls = [],
     nodes = new Map();
 function node(id) {
@@ -37,11 +38,16 @@ context.ksu = {
         calls.push(cmd);
         if (cmd.endsWith(' on')) enabled = true;
         if (cmd.endsWith(' off')) enabled = false;
+        if (cmd.endsWith(' setttl 128')) targetTTL = '128';
+        if (cmd.endsWith(' setttl 255')) targetTTL = '255';
+        if (cmd.endsWith(' setttl 64')) targetTTL = '64';
         const status =
             'enabled=' +
             Number(enabled) +
             '\nstate=' +
             (enabled ? 'active' : 'disabled') +
+            '\nttl=' +
+            targetTTL +
             '\nupstream=wlan0\nattached=' +
             (enabled ? 'yes' : 'no') +
             '\ndetail=Test\nservice=running\nselinux=Enforcing\n';
@@ -55,18 +61,24 @@ const pause = () => new Promise((r) => setTimeout(r, 25));
         context,
     );
     await pause();
-    assert.equal(node('headline').textContent, 'TTL rewriting off');
+    assert.equal(node('headline').textContent, 'TTL rewriting');
+    assert.equal(node('state').textContent, 'Off');
+    assert.equal(node('ttl-select').value, '64');
+    node('ttl-select').value = '128';
+    await node('ttl-select').events.change();
+    assert.equal(node('ttl-select').value, '128');
+    assert(calls.some((c) => c.endsWith('setttl 128')));
     await node('toggle').events.click();
     assert.equal(node('toggle').attrs['aria-checked'], 'true');
-    assert.equal(node('headline').textContent, 'TTL rewriting active');
+    assert.equal(node('headline').textContent, 'TTL rewriting');
+    assert.equal(node('state').textContent, 'Active');
     await node('toggle').events.click();
     assert.equal(node('toggle').attrs['aria-checked'], 'false');
-    assert.equal(node('headline').textContent, 'TTL rewriting off');
+    assert.equal(node('headline').textContent, 'TTL rewriting');
     assert(
         calls.every((c) =>
-            /^\/system\/bin\/sh \/data\/adb\/modules\/ttlfix\/bin\/ttlfixctl.sh (status|on|off)$/.test(
-                c,
-            ),
+            c.startsWith('/system/bin/sh /data/adb/modules/ttlfix/bin/ttlfixctl.sh ') &&
+            ['status', 'on', 'off', 'setttl 64', 'setttl 128', 'setttl 255'].some((action) => c.endsWith(' ' + action)),
         ),
     );
     console.log(
