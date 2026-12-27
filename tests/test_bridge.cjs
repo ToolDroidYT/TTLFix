@@ -12,6 +12,7 @@ function node(id) {
         nodes.set(id, {
             textContent: '',
             disabled: false,
+            checked: false,
             dataset: {},
             attrs: {},
             events: {},
@@ -68,11 +69,15 @@ const pause = () => new Promise((r) => setTimeout(r, 25));
     await node('ttl-select').events.change();
     assert.equal(node('ttl-select').value, '128');
     assert(calls.some((c) => c.endsWith('setttl 128')));
-    await node('toggle').events.click();
+    node('toggle').checked = true;
+    await node('toggle').events.change();
+    assert.equal(node('toggle').checked, true);
     assert.equal(node('toggle').attrs['aria-checked'], 'true');
     assert.equal(node('headline').textContent, 'TTL rewriting');
     assert.equal(node('state').textContent, 'Active');
-    await node('toggle').events.click();
+    node('toggle').checked = false;
+    await node('toggle').events.change();
+    assert.equal(node('toggle').checked, false);
     assert.equal(node('toggle').attrs['aria-checked'], 'false');
     assert.equal(node('headline').textContent, 'TTL rewriting');
     assert(

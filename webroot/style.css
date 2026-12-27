@@ -83,8 +83,8 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); o
 .icon-button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .hero-card {
-  padding: 26px 28px 23px;
-  border-radius: 27px 27px 15px 27px;
+  padding: 29px 31px 25px;
+  border-radius: 32px 32px 10px 32px;
   background: var(--hero);
   color: var(--hero-ink);
   transition: background-color .25s ease, color .25s ease;
@@ -92,7 +92,7 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); o
 .hero-card[data-state="active"] { background: var(--active-surface); color: var(--active); }
 .hero-card[data-state="error"], .hero-card[data-state="conflict"] { background: var(--warning-surface); color: var(--warning); }
 .hero-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; }
-.hero-heading h2 { margin: 0; font-size: clamp(27px, 6vw, 38px); font-weight: 680; letter-spacing: -.055em; line-height: 1.08; }
+.hero-heading h2 { margin: 0; font-size: clamp(30px, 6.5vw, 44px); font-weight: 720; letter-spacing: -.06em; line-height: 1.04; }
 .state-label { flex: 0 0 auto; color: inherit; font-size: 13px; font-weight: 600; }
 .hero-detail { min-height: 22px; margin: 8px 0 0; color: inherit; font-size: 13px; opacity: .78; }
 .control-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, currentColor 19%, transparent); }
@@ -101,24 +101,72 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); o
 .control-subtitle { font-size: 12px; opacity: .75; }
 .switch {
   position: relative;
-  display: flex;
-  width: 54px;
-  height: 34px;
-  flex: 0 0 54px;
-  align-items: center;
-  padding: 3px;
-  border: 2px solid color-mix(in srgb, currentColor 55%, transparent);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
+  display: block;
+  width: 68px;
+  height: 42px;
+  flex: 0 0 68px;
   cursor: pointer;
-  transition: background-color .18s ease, border-color .18s ease;
 }
-.switch-thumb { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; background: currentColor; transition: width .18s ease, height .18s ease, transform .2s ease, background-color .18s ease; }
-.switch-thumb svg { width: 0; height: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: width .15s ease, height .15s ease; }
-.switch[aria-checked="true"] { border-color: var(--accent); background: var(--accent); color: var(--page); }
-.switch[aria-checked="true"] .switch-thumb { width: 24px; height: 24px; transform: translateX(18px); background: var(--page); color: var(--accent); }
-.switch[aria-checked="true"] .switch-thumb svg { width: 15px; height: 15px; }
+/* Uiverse.io by zl306, adapted to the app's M3 Expressive tonal colors. */
+.toggle {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.slider {
+  position: absolute;
+  inset: 4px 0;
+  border: 2px solid color-mix(in srgb, currentColor 46%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  transition: background-color .22s ease, border-color .22s ease;
+}
+.slider::before {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 9px;
+  background: currentColor;
+  content: "";
+  transform: translateY(-50%);
+  transition: width .22s ease, height .22s ease, transform .22s ease, border-radius .22s ease;
+}
+.toggle:checked + .slider {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.toggle:checked + .slider::before {
+  width: 34px;
+  height: 28px;
+  border-radius: 10px;
+  background: var(--page);
+  transform: translate(24px, -50%);
+}
+.card-side {
+  position: absolute;
+  right: 0;
+  bottom: -15px;
+  left: 0;
+  color: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  line-height: 1;
+  text-align: center;
+  opacity: .72;
+}
+.card-side::before { content: "OFF"; }
+.toggle:checked ~ .card-side::before { content: "ON"; }
+.toggle:focus-visible + .slider { outline: 3px solid var(--accent); outline-offset: 4px; }
+.toggle:disabled, .toggle:disabled + .slider { cursor: wait; }
+.toggle:disabled + .slider { opacity: .55; }
 button:disabled, select:disabled { cursor: wait; opacity: .55; }
 
 .rule-section, .connection-section { margin-top: 32px; }
@@ -146,12 +194,12 @@ footer { display: flex; align-items: center; justify-content: space-between; mar
 @media (min-width: 700px) {
   .app-shell { padding-top: calc(30px + env(safe-area-inset-top)); }
   .app-bar { margin-bottom: 30px; }
-  .hero-card { padding: 30px 34px 26px; }
+  .hero-card { padding: 34px 38px 28px; }
   .rule-card { padding-right: 24px; padding-left: 24px; }
 }
 @media (max-width: 500px) {
   .app-shell { padding-right: 17px; padding-left: 17px; }
-  .hero-card { padding: 21px 20px 19px; }
+  .hero-card { padding: 24px 21px 21px; }
   .hero-heading { align-items: flex-start; }
   .hero-heading h2 { font-size: 30px; }
   .state-label { padding-top: 7px; font-size: 11px; }
