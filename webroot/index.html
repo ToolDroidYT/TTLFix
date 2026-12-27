@@ -1,16 +1,129 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>TTLFix</title><link rel="stylesheet" href="style.css"></head>
-<body><main>
-<header><div class="mark" aria-hidden="true">↗</div><div><h1>TTLFix</h1><p>Wi-Fi tethering</p></div><button class="icon" id="refresh" aria-label="Refresh status">↻</button></header>
-<section class="hero" id="hero" data-state="waiting">
-<div class="hero-top"><span class="status"><i></i><span id="state">Connecting</span></span><span class="protocol">IPv4</span></div>
-<h2 id="headline">Checking status…</h2>
-<p id="detail" aria-live="polite">Connecting to KernelSU.</p>
-<div class="toggle-row"><div><strong>TTL rewriting</strong><small>Applies to the active Wi-Fi upstream</small></div><button id="toggle" class="switch" role="switch" aria-checked="false" aria-label="TTL rewriting" disabled><i></i></button></div>
-</section>
-<section class="pair" aria-label="TTL configuration"><article><span>Incoming TTL</span><strong>1</strong><small>Match only</small></article><article class="target"><span>Target TTL</span><strong>64</strong><small>Before forwarding</small></article></section>
-<h2 class="section-title">Connection</h2>
-<section class="panel"><div class="line"><span>Upstream</span><strong id="upstream">—</strong></div><div class="line"><span>TC ingress priority</span><strong>1</strong></div><div class="line"><span>Classifier</span><strong id="attached">—</strong></div><div class="line"><span>Background service</span><strong id="service">—</strong></div><div class="line"><span>SELinux</span><strong id="selinux">—</strong></div></section>
-<section class="notice"><span class="notice-icon">ⓘ</span><p>Use only on networks you're permitted to share. The module automatically reattaches when an active Wi-Fi upstream changes. Android's native filters are preserved.</p></section>
-<p class="foot">TTLFix 1.0.0 · TC / eBPF</p>
-</main><script src="app.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f5ff">
+  <meta name="color-scheme" content="light dark">
+  <title>TTLFix · Network control</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="app-bar">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none">
+          <path d="M8 28.5h8.2c3.4 0 5.1-1.7 5.1-5.1V16c0-3.4 1.7-5.1 5.1-5.1H32" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="m26.5 6.5 5.5 4.4-5.5 4.4" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="8" cy="28.5" r="3" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <p class="eyebrow">NETWORK CONTROL</p>
+        <h1>TTLFix</h1>
+      </div>
+      <button class="icon-button" id="refresh" type="button" aria-label="Refresh status">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.7 9A7 7 0 0 1 18 6.7L20 12M4 12l2 5.3A7 7 0 0 0 18.3 15"/></svg>
+      </button>
+    </header>
+
+    <section class="hero-card" id="hero" data-state="waiting" aria-labelledby="headline">
+      <div class="hero-art" aria-hidden="true">
+        <span class="orbit orbit-one"></span>
+        <span class="orbit orbit-two"></span>
+        <span class="hero-glyph">64</span>
+        <span class="glyph-caption">TTL</span>
+      </div>
+      <div class="hero-content">
+        <div class="hero-topline">
+          <span class="status-pill"><i></i><span id="state">Connecting</span></span>
+          <span class="protocol-pill"><span class="protocol-dot"></span>IPv4</span>
+        </div>
+        <div class="hero-message">
+          <p class="section-kicker">TETHERING STATUS</p>
+          <h2 id="headline">Checking status…</h2>
+          <p class="hero-detail" id="detail" aria-live="polite">Connecting to KernelSU.</p>
+        </div>
+        <div class="control-row">
+          <div class="control-copy">
+            <span class="control-title">TTL rewriting</span>
+            <span class="control-subtitle">For the active Wi-Fi upstream</span>
+          </div>
+          <button id="toggle" class="switch" type="button" role="switch" aria-checked="false" aria-label="TTL rewriting" disabled>
+            <span class="switch-thumb"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3.2 3.2L15 6.5"/></svg></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="transform-section" aria-labelledby="transform-title">
+      <div class="section-heading">
+        <div>
+          <p class="section-kicker">PACKET TRANSFORM</p>
+          <h2 id="transform-title">A small change<br class="mobile-break"> on the way through.</h2>
+        </div>
+        <span class="transform-symbol" aria-hidden="true">↗</span>
+      </div>
+      <div class="transform-card">
+        <article class="ttl-value ttl-source">
+          <span class="value-label">MATCH</span>
+          <strong>1</strong>
+          <span class="value-note">incoming TTL</span>
+        </article>
+        <div class="transform-arrow" aria-hidden="true"><span></span><i>›</i></div>
+        <article class="ttl-value ttl-target">
+          <span class="value-label">REWRITE TO</span>
+          <strong>64</strong>
+          <span class="value-note">IPv4 TTL</span>
+        </article>
+        <div class="checksum-note"><span class="check-icon" aria-hidden="true">✓</span><span>Header checksum updated</span></div>
+      </div>
+    </section>
+
+    <section class="connection-section" aria-labelledby="connection-title">
+      <div class="section-heading connection-heading">
+        <div>
+          <p class="section-kicker">LIVE DETAILS</p>
+          <h2 id="connection-title">Connection</h2>
+        </div>
+        <span class="live-mark"><i></i>LIVE</span>
+      </div>
+      <div class="connection-card">
+        <div class="detail-row">
+          <span class="detail-icon icon-wifi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9a14 14 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a3.5 3.5 0 0 1 4 0M12 19h.01"/></svg></span>
+          <span class="detail-label">Wi-Fi upstream</span>
+          <strong id="upstream">Not detected</strong>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon icon-filter" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="12" cy="18" r="1.5"/></svg></span>
+          <span class="detail-label">TC ingress priority</span>
+          <strong>1</strong>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg></span>
+          <span class="detail-label">Classifier</span>
+          <strong id="attached">Not attached</strong>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon icon-service" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></span>
+          <span class="detail-label">Background service</span>
+          <strong id="service">Stopped</strong>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon icon-shield" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 4.5-2.8 7.8-7 10-4.2-2.2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <span class="detail-label">SELinux</span>
+          <strong id="selinux">Unknown</strong>
+        </div>
+      </div>
+    </section>
+
+    <aside class="notice-card">
+      <span class="notice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span>
+      <p><strong>Designed to stay out of the way.</strong> TTLFix follows the active Wi-Fi upstream and preserves Android’s native filters. Use only on networks you’re permitted to share.</p>
+    </aside>
+
+    <footer class="app-footer"><span class="footer-mark">T</span><span>TTLFix</span><span class="footer-divider"></span><span>TC / eBPF</span><span class="footer-version">1.0.0</span></footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
