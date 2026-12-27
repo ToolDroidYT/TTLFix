@@ -6,7 +6,8 @@
 #include <linux/pkt_cls.h>
 
 SEC("classifier")
-int ttlfix(struct __sk_buff *skb) {
+int ttlfix(struct __sk_buff *skb)
+{
   struct iphdr ip;
   const int off = ETH_HLEN;
   if (skb->protocol != bpf_htons(ETH_P_IP))
