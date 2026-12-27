@@ -1,6 +1,14 @@
 # TTLFix
 
-KernelSU module for the POCO F7 (ARM64, Android GKI 6.6). When enabled, its IPv4 TC classifier changes packets with TTL 1 to a selected target (64, 128, or 255) and repairs the IP checksum. IPv6 and other TTL values are unchanged. Use only on networks you are authorized to share.
+TTLFix is a KernelSU module for little-endian ARM64 Android devices. When enabled, its IPv4 TC classifier changes packets with TTL 1 to a selected target (64, 128, or 255) and repairs the IP checksum. IPv6 and other TTL values are unchanged. Use only on networks you are authorized to share.
+
+Device compatibility depends on the Android kernel exposing the required TC/eBPF features and the system reporting tethering interfaces in a supported format. The installer checks for ARM64; it does not restrict installation to a particular phone model.
+
+## Tested devices
+
+| Device | Status |
+| --- | --- |
+| POCO F7 | Tested |
 
 ## Install and use
 
@@ -29,7 +37,7 @@ See [the screenshot notes](docs/SCREENSHOTS.md) for details.
 - It owns only its BPF pin and its specifically labeled TC filter. Conflicts are reported; Android qdiscs and filters are not removed.
 - Disable TTL rewriting before uninstalling. Cleanup removes only resources it can identify as its own. Logs are under `/data/adb/ttlfix-config/`.
 - The WebUI is local. The module makes no network calls or telemetry.
-- Host-side tests cover the BPF interpreter, mocked service/controller behavior, and WebUI bridge. This packaged BPF object and service lifecycle have not been verified on a physical phone; the optional browser test also needs Playwright and Chromium.
+- The optional browser test needs Playwright and Chromium.
 
 ## Build and development
 
