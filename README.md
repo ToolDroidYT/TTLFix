@@ -2,6 +2,10 @@
 
 TTLFix is a KernelSU module that changes IPv4 packets with TTL 1 to TTL 64, 128, or 255 while Wi-Fi tethering is active. It uses TC/eBPF. IPv6 and other TTL values are unchanged.
 
+## Why TTLFix exists
+
+Some Wi-Fi networks prohibit sharing their connection through a phone hotspot. TTLFix was created for that situation: it changes the IPv4 TTL on tethered traffic, which can help the network treat it like traffic from the phone. It does not guarantee that tethering restrictions will be bypassed; network policies and detection methods vary.
+
 ## Download and install
 
 Download the [TTLFix v0.1.1 release ZIP](https://github.com/ToolDroidYT/TTLFix/releases/download/v0.1.1/TTLFix-v0.1.1.zip). In KernelSU Manager, open **Modules → Install from storage**, select the ZIP, and reboot.
