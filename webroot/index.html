@@ -12,10 +12,9 @@
   <main class="app-shell">
     <header class="app-bar">
       <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 40 40" fill="none">
-          <path d="M8 28.5h8.2c3.4 0 5.1-1.7 5.1-5.1V16c0-3.4 1.7-5.1 5.1-5.1H32" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="m26.5 6.5 5.5 4.4-5.5 4.4" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <circle cx="8" cy="28.5" r="3" fill="currentColor"/>
+        <svg class="lucide lucide-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/>
+          <circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/>
         </svg>
       </div>
       <div class="brand-copy">
@@ -23,7 +22,7 @@
         <h1>TTLFix</h1>
       </div>
       <button class="icon-button" id="refresh" type="button" aria-label="Refresh status">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.7 9A7 7 0 0 1 18 6.7L20 12M4 12l2 5.3A7 7 0 0 0 18.3 15"/></svg>
+        <svg class="lucide lucide-refresh-cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
       </button>
     </header>
 
@@ -62,7 +61,7 @@
           <p class="section-kicker">PACKET TRANSFORM</p>
           <h2 id="transform-title">A small change<br class="mobile-break"> on the way through.</h2>
         </div>
-        <span class="transform-symbol" aria-hidden="true">↗</span>
+        <span class="transform-symbol" aria-hidden="true"><svg class="lucide lucide-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></span>
       </div>
       <div class="transform-card">
         <article class="ttl-value ttl-source">
@@ -70,13 +69,13 @@
           <strong>1</strong>
           <span class="value-note">incoming TTL</span>
         </article>
-        <div class="transform-arrow" aria-hidden="true"><span></span><i>›</i></div>
+        <div class="transform-arrow" aria-hidden="true"><svg class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></div>
         <article class="ttl-value ttl-target">
           <span class="value-label">REWRITE TO</span>
           <strong>64</strong>
           <span class="value-note">IPv4 TTL</span>
         </article>
-        <div class="checksum-note"><span class="check-icon" aria-hidden="true">✓</span><span>Header checksum updated</span></div>
+        <div class="checksum-note"><span class="check-icon" aria-hidden="true"><svg class="lucide lucide-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span>Header checksum updated</span></div>
       </div>
     </section>
 
@@ -90,27 +89,27 @@
       </div>
       <div class="connection-card">
         <div class="detail-row">
-          <span class="detail-icon icon-wifi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9a14 14 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a3.5 3.5 0 0 1 4 0M12 19h.01"/></svg></span>
+          <span class="detail-icon icon-wifi" aria-hidden="true"><svg class="lucide lucide-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg></span>
           <span class="detail-label">Wi-Fi upstream</span>
           <strong id="upstream">Not detected</strong>
         </div>
         <div class="detail-row">
-          <span class="detail-icon icon-filter" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="12" cy="18" r="1.5"/></svg></span>
+          <span class="detail-icon icon-filter" aria-hidden="true"><svg class="lucide lucide-list-filter" viewBox="0 0 24 24"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></svg></span>
           <span class="detail-label">TC ingress priority</span>
           <strong>1</strong>
         </div>
         <div class="detail-row">
-          <span class="detail-icon icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg></span>
+          <span class="detail-icon icon-chip" aria-hidden="true"><svg class="lucide lucide-cpu" viewBox="0 0 24 24"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></span>
           <span class="detail-label">Classifier</span>
           <strong id="attached">Not attached</strong>
         </div>
         <div class="detail-row">
-          <span class="detail-icon icon-service" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></span>
+          <span class="detail-icon icon-service" aria-hidden="true"><svg class="lucide lucide-radio" viewBox="0 0 24 24"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg></span>
           <span class="detail-label">Background service</span>
           <strong id="service">Stopped</strong>
         </div>
         <div class="detail-row">
-          <span class="detail-icon icon-shield" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 4.5-2.8 7.8-7 10-4.2-2.2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+          <span class="detail-icon icon-shield" aria-hidden="true"><svg class="lucide lucide-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
           <span class="detail-label">SELinux</span>
           <strong id="selinux">Unknown</strong>
         </div>
@@ -118,7 +117,7 @@
     </section>
 
     <aside class="notice-card">
-      <span class="notice-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span>
+      <span class="notice-icon" aria-hidden="true"><svg class="lucide lucide-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span>
       <p><strong>Designed to stay out of the way.</strong> TTLFix follows the active Wi-Fi upstream and preserves Android’s native filters. Use only on networks you’re permitted to share.</p>
     </aside>
 
