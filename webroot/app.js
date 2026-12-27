@@ -5,7 +5,10 @@ let seq = 0,
     busy = false,
     enabled = false;
 function run(action) {
-    if (!['status', 'on', 'off'].includes(action) && !/^setttl (64|128|255)$/.test(action))
+    if (
+        !['status', 'on', 'off'].includes(action) &&
+        !/^setttl (64|128|255)$/.test(action)
+    )
         return Promise.reject(new Error('Invalid action'));
     if (!window.ksu || typeof window.ksu.exec !== 'function')
         return Promise.reject(new Error('Open this page in KernelSU Manager.'));
@@ -65,6 +68,7 @@ function render(s) {
         : 'Not attached';
     $('service').textContent = s.service === 'running' ? 'Running' : 'Stopped';
     $('selinux').textContent = s.selinux || 'Unknown';
+    $('toggle').checked = enabled;
     $('toggle').setAttribute('aria-checked', String(enabled));
     $('ttl-select').value = ['64', '128', '255'].includes(s.ttl) ? s.ttl : '64';
 }
@@ -92,12 +96,13 @@ async function refresh() {
     }
 }
 $('refresh').addEventListener('click', refresh);
-$('toggle').addEventListener('click', async () => {
+$('toggle').addEventListener('change', async () => {
     if (busy) return;
+    const nextEnabled = $('toggle').checked;
     busy = true;
     $('toggle').disabled = true;
     try {
-        await run(enabled ? 'off' : 'on');
+        await run(nextEnabled ? 'on' : 'off');
         render(parse(await run('status')));
         $('detail').textContent =
             'Preference saved. Applying within a few seconds…';
@@ -117,7 +122,8 @@ $('ttl-select').addEventListener('change', async () => {
     try {
         await run('setttl ' + target);
         render(parse(await run('status')));
-        $('detail').textContent = 'Target saved. Applying within a few seconds…';
+        $('detail').textContent =
+            'Target saved. Applying within a few seconds…';
         $('toggle').disabled = false;
         $('ttl-select').disabled = false;
     } catch (e) {

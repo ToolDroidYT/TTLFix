@@ -1,81 +1,155 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="color-scheme" content="light dark">
-  <title>TTLFix</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-  <main class="app-shell">
-    <header class="app-bar">
-      <div class="brand-mark" aria-hidden="true">
-        <svg class="lucide lucide-route" viewBox="0 0 24 24"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></svg>
-      </div>
-      <div class="brand-copy">
-        <h1>TTLFix</h1>
-        <p>Wi-Fi tethering</p>
-      </div>
-      <button class="icon-button" id="refresh" type="button" aria-label="Refresh status">
-        <svg class="lucide lucide-refresh-cw" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
-      </button>
-    </header>
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width,initial-scale=1,viewport-fit=cover" />
+        <meta name="color-scheme" content="light dark" />
+        <title>TTLFix</title>
+        <link rel="stylesheet" href="style.css" />
+    </head>
+    <body>
+        <main class="app-shell">
+            <header class="app-bar">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg class="lucide lucide-route" viewBox="0 0 24 24">
+                        <path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" />
+                        <circle cx="18" cy="19" r="3" />
+                        <circle cx="6" cy="5" r="3" />
+                    </svg>
+                </div>
+                <div class="brand-copy">
+                    <h1>TTLFix</h1>
+                    <p>Wi-Fi tethering</p>
+                </div>
+                <button
+                    class="icon-button"
+                    id="refresh"
+                    type="button"
+                    aria-label="Refresh status">
+                    <svg
+                        class="lucide lucide-refresh-cw"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true">
+                        <path
+                            d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                        <path d="M21 3v5h-5" />
+                        <path
+                            d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                        <path d="M8 16H3v5" />
+                    </svg>
+                </button>
+            </header>
 
-    <section class="hero-card" id="hero" data-state="waiting" aria-labelledby="headline">
-      <div class="hero-heading">
-        <h2 id="headline">TTL rewriting</h2>
-        <span class="state-label" id="state">Connecting</span>
-      </div>
-      <p class="hero-detail" id="detail" aria-live="polite">Connecting to KernelSU.</p>
-      <div class="control-row">
-        <div class="control-copy">
-          <span class="control-title">TTL rewriting</span>
-          <span class="control-subtitle">For the active Wi-Fi upstream</span>
-        </div>
-        <button id="toggle" class="switch" type="button" role="switch" aria-checked="false" aria-label="TTL rewriting" disabled>
-          <span class="switch-thumb"><svg class="lucide lucide-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
-        </button>
-      </div>
-    </section>
+            <section
+                class="hero-card"
+                id="hero"
+                data-state="waiting"
+                aria-labelledby="headline">
+                <div class="hero-heading">
+                    <h2 id="headline">TTL rewriting</h2>
+                    <span class="state-label" id="state">Connecting</span>
+                </div>
+                <p class="hero-detail" id="detail" aria-live="polite">
+                    Connecting to KernelSU.
+                </p>
+                <div class="control-row">
+                    <div class="control-copy">
+                        <span class="control-title">TTL rewriting</span>
+                        <span class="control-subtitle"
+                            >For the active Wi-Fi upstream</span
+                        >
+                    </div>
+                    <!-- Adapted from Uiverse.io by zl306; native checkbox keeps switch semantics. -->
+                    <label class="switch" aria-label="TTL rewriting">
+                        <input
+                            id="toggle"
+                            class="toggle"
+                            type="checkbox"
+                            role="switch"
+                            aria-checked="false"
+                            disabled />
+                        <span class="slider" aria-hidden="true"></span>
+                        <span class="card-side" aria-hidden="true"></span>
+                    </label>
+                </div>
+            </section>
 
-    <section class="rule-section" aria-labelledby="rule-title">
-      <h2 id="rule-title">TTL rule</h2>
-      <div class="rule-card">
-        <div class="rule-value">
-          <span>Incoming TTL</span>
-          <strong>1</strong>
-        </div>
-        <svg class="lucide lucide-arrow-right rule-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-        <div class="rule-value target-value">
-          <label for="ttl-select">Target TTL</label>
-          <span class="target-select-wrap">
-            <select id="ttl-select" aria-label="Target TTL" disabled>
-              <option value="64">64</option>
-              <option value="128">128</option>
-              <option value="255">255</option>
-            </select>
-            <svg class="lucide lucide-chevron-down" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-          </span>
-        </div>
-      </div>
-      <p class="rule-note">IPv4 only. The header checksum is updated after a rewrite.</p>
-    </section>
+            <section class="rule-section" aria-labelledby="rule-title">
+                <h2 id="rule-title">TTL rule</h2>
+                <div class="rule-card">
+                    <div class="rule-value">
+                        <span>Incoming TTL</span>
+                        <strong>1</strong>
+                    </div>
+                    <svg
+                        class="lucide lucide-arrow-right rule-arrow"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true">
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" />
+                    </svg>
+                    <div class="rule-value target-value">
+                        <label for="ttl-select">Target TTL</label>
+                        <span class="target-select-wrap">
+                            <select
+                                id="ttl-select"
+                                aria-label="Target TTL"
+                                disabled>
+                                <option value="64">64</option>
+                                <option value="128">128</option>
+                                <option value="255">255</option>
+                            </select>
+                            <svg
+                                class="lucide lucide-chevron-down"
+                                viewBox="0 0 24 24"
+                                aria-hidden="true">
+                                <path d="m6 9 6 6 6-6" />
+                            </svg>
+                        </span>
+                    </div>
+                </div>
+                <p class="rule-note">
+                    IPv4 only. The header checksum is updated after a rewrite.
+                </p>
+            </section>
 
-    <section class="connection-section" aria-labelledby="connection-title">
-      <h2 id="connection-title">Connection</h2>
-      <div class="connection-card">
-        <div class="detail-row"><span>Upstream</span><strong id="upstream">Not detected</strong></div>
-        <div class="detail-row"><span>TC ingress priority</span><strong>1</strong></div>
-        <div class="detail-row"><span>Classifier</span><strong id="attached">Not attached</strong></div>
-        <div class="detail-row"><span>Background service</span><strong id="service">Stopped</strong></div>
-        <div class="detail-row"><span>SELinux</span><strong id="selinux">Unknown</strong></div>
-      </div>
-    </section>
+            <section
+                class="connection-section"
+                aria-labelledby="connection-title">
+                <h2 id="connection-title">Connection</h2>
+                <div class="connection-card">
+                    <div class="detail-row">
+                        <span>Upstream</span
+                        ><strong id="upstream">Not detected</strong>
+                    </div>
+                    <div class="detail-row">
+                        <span>TC ingress priority</span><strong>1</strong>
+                    </div>
+                    <div class="detail-row">
+                        <span>Classifier</span
+                        ><strong id="attached">Not attached</strong>
+                    </div>
+                    <div class="detail-row">
+                        <span>Background service</span
+                        ><strong id="service">Stopped</strong>
+                    </div>
+                    <div class="detail-row">
+                        <span>SELinux</span
+                        ><strong id="selinux">Unknown</strong>
+                    </div>
+                </div>
+            </section>
 
-    <p class="notice">TTLFix manages only its own classifier and preserves Android’s native filters. Use only on networks you’re permitted to share.</p>
-    <footer><span>TTLFix</span><span class="version">Version 1.0.0</span></footer>
-  </main>
-  <script src="app.js"></script>
-</body>
+            <p class="notice">
+                TTLFix manages only its own classifier and preserves Android’s
+                native filters. Use only on networks you’re permitted to share.
+            </p>
+            <footer>
+                <span>TTLFix</span><span class="version">Version 1.0.0</span>
+            </footer>
+        </main>
+        <script src="app.js"></script>
+    </body>
 </html>
