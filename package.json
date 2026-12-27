@@ -1,12 +1,12 @@
 {
   "name": "ttlfix",
-  "version": "1.0.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Build and maintain the TTLFix KernelSU module",
   "scripts": {
     "build": "pnpm run build:release",
-    "build:debug": "sh src/build.sh debug && python3 src/package.py dist/TTLFix-debug.zip",
-    "build:release": "sh src/build.sh release && python3 src/package.py dist/TTLFix.zip",
+    "build:debug": "sh src/build.sh debug && python3 src/package.py debug",
+    "build:release": "sh src/build.sh release && python3 src/package.py release",
     "format": "shfmt -w action.sh customize.sh service.sh uninstall.sh bin/ttlfixctl.sh src/build.sh && clang-format -i src/ttlfix.bpf.c",
     "format:check": "shfmt -d action.sh customize.sh service.sh uninstall.sh bin/ttlfixctl.sh src/build.sh && clang-format --dry-run --Werror src/ttlfix.bpf.c",
     "lint": "shellcheck action.sh customize.sh service.sh uninstall.sh bin/ttlfixctl.sh src/build.sh && node --check webroot/app.js && node --check tests/test_bridge.cjs && node --check tests/test_webui.cjs && PYTHONPYCACHEPREFIX=/tmp/ttlfix-pycache python3 -m py_compile src/build-llvm.py src/package.py tests/test_bpf.py tests/test_controller.py",
