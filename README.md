@@ -16,6 +16,10 @@ Enable TTLFix and choose a target TTL in its WebUI or Action button. Settings pe
 
 - POCO F7
 
+## WebUI preview
+
+![TTLFix WebUI mobile preview](docs/screenshots/ttlfix-mobile-light.png)
+
 ## Build
 
 Edit `version` in `package.json` to set the module version. Builds use it for the ZIP name, module metadata, and WebUI version label.
