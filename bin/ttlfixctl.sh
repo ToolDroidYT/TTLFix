@@ -33,10 +33,12 @@ valid_iface() {
 }
 filters() { tc filter show dev "$1" ingress 2>/dev/null; }
 owned() {
-    filters "$1" | awk '$1=="filter" && $2=="protocol" && $3=="ip" && $4=="pref" && $5=="1" && $0 ~ /handle 0x544c ttlfix_ksu:\[\*fsobj\]/ {found=1} END {exit !found}'
+    listing=$(filters "$1") || return 2
+    printf '%s\n' "$listing" | awk '$1=="filter" && $2=="protocol" && $3=="ip" && $4=="pref" && $5=="1" && $0 ~ /handle 0x544c ttlfix_ksu:\[\*fsobj\]/ {found=1} END {exit !found}'
 }
 occupied() {
-    filters "$1" | awk '$1=="filter" && $2=="protocol" && $3=="ip" && $4=="pref" && $5=="1" {found=1} END {exit !found}'
+    listing=$(filters "$1") || return 2
+    printf '%s\n' "$listing" | awk '$1=="filter" && $2=="protocol" && $3=="ip" && $4=="pref" && $5=="1" {found=1} END {exit !found}'
 }
 detach_except() {
     # Never delete qdiscs, whole priorities, or unrecognized handles.
@@ -45,10 +47,15 @@ detach_except() {
         i=${p##*/}
         valid_iface "$i" || continue
         [ "$i" = "$1" ] && continue
-        filters "$i" >/dev/null || { [ ! -e "$p" ] && continue; return 1; }
+        if ! filters "$i" >/dev/null; then
+            [ ! -e "$p" ] && continue
+            return 1
+        fi
         if owned "$i"; then
             tc filter del dev "$i" ingress protocol ip pref "$PREF" handle "$HANDLE" bpf >/dev/null 2>&1 || return 1
-            owned "$i" && return 1
+            if owned "$i"; then return 1; else [ "$?" -eq 1 ] || return 1; fi
+        else
+            [ "$?" -eq 1 ] || return 1
         fi
     done
     return 0
@@ -80,11 +87,16 @@ reconcile() {
     fi
     if owned "$iface"; then
         status_write active "$iface" yes "Owned classifier attached"; return
+    else
+        [ "$?" -eq 1 ] || { status_write error "$iface" unknown "Could not inspect ingress filters"; return; }
     fi
     if occupied "$iface"; then
         status_write conflict "$iface" no "Priority 1 occupied; remove only your previous manual filter"; return
+    else
+        [ "$?" -eq 1 ] || { status_write error "$iface" unknown "Could not inspect ingress filters"; return; }
     fi
-    if ! tc qdisc show dev "$iface" 2>/dev/null | grep -q 'qdisc clsact '; then
+    qdiscs=$(tc qdisc show dev "$iface" 2>/dev/null) || { status_write error "$iface" no "Could not inspect traffic-control qdiscs"; return; }
+    if ! printf '%s\n' "$qdiscs" | grep -q 'qdisc clsact '; then
         status_write waiting "$iface" no "Waiting for Android clsact"; return
     fi
     if [ ! -e "$PIN" ]; then

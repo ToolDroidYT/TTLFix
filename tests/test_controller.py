@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as td:
 if [ "$1" = qdisc ]; then echo "qdisc clsact ffff:"; exit; fi
 f="$MOCKDIR/$4.filters"
 case "$2" in
-show) cat "$f" 2>/dev/null || :;;
+show) [ "$FAIL_TC_SHOW" = 1 ] && exit 7; cat "$f" 2>/dev/null || :;;
 add) printf '%s\\n' "filter protocol ip pref 1 bpf chain 0 handle 0x544c ttlfix_ksu:[*fsobj] direct-action id 508" >> "$f";;
 del) [ "$*" = "filter del dev $4 ingress protocol ip pref 1 handle 0x544c bpf" ] || exit 99
     grep -v 'handle 0x544c ttlfix_ksu:' "$f" > "$f.tmp" || :
@@ -29,8 +29,8 @@ case "$2" in load) touch "$4";; show) [ -e "$4" ] && echo "508: sched_cls name t
     (mocks/"getenforce").write_text('#!/bin/sh\necho Enforcing\n')
     for p in mocks.iterdir():p.chmod(0o755)
     env=dict(os.environ,PATH=str(mocks)+":"+os.environ["PATH"],MOCKDIR=str(root))
-    def run(action):
-        return subprocess.check_output(["sh",str(script),action],env=env,text=True)
+    def run(action, extra=None):
+        return subprocess.check_output(["sh",str(script),action],env=dict(env,**(extra or {})),text=True)
     def check(state):
         assert "state="+state in run("status"),run("status")
     native="filter protocol ip pref 3 bpf chain 0 handle 0x1 native:[*fsobj] direct-action\n"
@@ -41,6 +41,9 @@ case "$2" in load) touch "$4";; show) [ -e "$4" ] && echo "508: sched_cls name t
     run("once"); check("disabled")
     run("on"); run("once"); check("active")
     assert native in f.read_text() and "ttlfix_ksu" in f.read_text()
+    # A failed tc query must not be treated as an empty filter list.
+    run("once", {"FAIL_TC_SHOW":"1"}); check("error")
+    assert "ttlfix_ksu" in f.read_text()
     # Android removing our filter: watcher reattaches.
     f.write_text(native); run("once"); check("active"); assert "ttlfix_ksu" in f.read_text()
     # Upstream transitions: detach previous before attaching next.
