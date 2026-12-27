@@ -4,7 +4,7 @@ KernelSU module for the POCO F7 (ARM64, Android GKI 6.6). When enabled, its IPv4
 
 ## Install and use
 
-Build `dist/TTLFix.zip`, then install it in KernelSU Manager under **Modules → Install from storage** and reboot. This is not a recovery ZIP. The runtime toggle is in the module WebUI or Action button; it starts off on fresh installs and persists across reboot and upgrades. The manager's module enable switch is separate.
+Build `dist/TTLFix-v<version>.zip`, then install it in KernelSU Manager under **Modules → Install from storage** and reboot. This is not a recovery ZIP. The runtime toggle is in the module WebUI or Action button; it starts off on fresh installs and persists across reboot and upgrades. The manager's module enable switch is separate.
 
 Choose the target TTL in the WebUI. The selection persists across reboot and updates the attached classifier within a few seconds. Start the hotspot while connected to Wi-Fi. The service follows Android's reported tethering interfaces and retries about every four seconds. To check from a hotspot client, run `ping -4 -c 10 1.1.1.1`; with ordinary IPv4 forwarding, a target of 64 normally yields replies with TTL 63. Check TCP/HTTPS too.
 
@@ -16,6 +16,12 @@ adb shell 'su -c "/system/bin/sh /data/adb/modules/ttlfix/bin/ttlfixctl.sh settt
 ```
 
 Status shows the saved preference and observed service state separately; allow a few seconds after toggling.
+
+## Screenshots
+
+![TTLFix WebUI mobile preview in light mode](docs/screenshots/ttlfix-mobile-light.png)
+
+See [the screenshot notes](docs/SCREENSHOTS.md) for details.
 
 ## Safety and limits
 
@@ -30,8 +36,8 @@ Status shows the saved preference and observed service state separately; allow a
 Requires pnpm, Python 3, `readelf`, and either Clang with libbpf headers or a supported LLVM shared library. `shfmt`, `shellcheck`, and `clang-format` are needed for formatting and lint scripts.
 
 ```sh
-pnpm build            # release ZIP: dist/TTLFix.zip
-pnpm build:debug      # debug ZIP: dist/TTLFix-debug.zip
+pnpm build            # release ZIP: dist/TTLFix-v<version>.zip
+pnpm build:debug      # debug ZIP: dist/TTLFix-v<version>-debug.zip
 pnpm format
 pnpm format:check
 pnpm lint
