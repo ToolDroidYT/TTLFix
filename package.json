@@ -1,0 +1,16 @@
+{
+  "name": "ttlfix",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Build and maintain the TTLFix KernelSU module",
+  "scripts": {
+    "build": "pnpm run build:release",
+    "build:debug": "sh src/build.sh debug && mkdir -p dist && zip -qr dist/TTLFix-debug.zip module.prop customize.sh service.sh action.sh uninstall.sh bin src webroot README.md",
+    "build:release": "sh src/build.sh release && mkdir -p dist && zip -qr dist/TTLFix.zip module.prop customize.sh service.sh action.sh uninstall.sh bin src webroot README.md",
+    "format": "shfmt -w action.sh customize.sh service.sh uninstall.sh bin/ttlfixctl.sh src/build.sh && clang-format -i src/ttlfix.bpf.c",
+    "format:check": "shfmt -d action.sh customize.sh service.sh uninstall.sh bin/ttlfixctl.sh src/build.sh && clang-format --dry-run --Werror src/ttlfix.bpf.c",
+    "lint": "shellcheck action.sh customize.sh service.sh uninstall.sh bin/ttlfixctl.sh src/build.sh && node --check webroot/app.js && node --check tests/test_bridge.cjs && node --check tests/test_webui.cjs && PYTHONPYCACHEPREFIX=/tmp/ttlfix-pycache python3 -m py_compile src/build-llvm.py tests/test_bpf.py tests/test_controller.py",
+    "test": "python3 tests/test_bpf.py && python3 tests/test_controller.py && node tests/test_bridge.cjs",
+    "test:webui": "node tests/test_webui.cjs"
+  }
+}

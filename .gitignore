@@ -1,0 +1,16 @@
+# Packaged module builds
+/dist/
+/TTLFix.zip
+/TTLFix-debug.zip
+
+# Local JavaScript tooling
+/node_modules/
+/pnpm-debug.log*
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+
+# Editor and OS files
+.DS_Store
+.vscode/

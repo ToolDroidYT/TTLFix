@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark"><title>TTLFix</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><div class="mark" aria-hidden="true">↗</div><div><h1>TTLFix</h1><p>Wi-Fi tethering</p></div><button class="icon" id="refresh" aria-label="Refresh status">↻</button></header>
+<section class="hero" id="hero" data-state="waiting">
+<div class="hero-top"><span class="status"><i></i><span id="state">Connecting</span></span><span class="protocol">IPv4</span></div>
+<h2 id="headline">Checking status…</h2>
+<p id="detail" aria-live="polite">Connecting to KernelSU.</p>
+<div class="toggle-row"><div><strong>TTL rewriting</strong><small>Applies to the active Wi-Fi upstream</small></div><button id="toggle" class="switch" role="switch" aria-checked="false" aria-label="TTL rewriting" disabled><i></i></button></div>
+</section>
+<section class="pair" aria-label="TTL configuration"><article><span>Incoming TTL</span><strong>1</strong><small>Match only</small></article><article class="target"><span>Target TTL</span><strong>64</strong><small>Before forwarding</small></article></section>
+<h2 class="section-title">Connection</h2>
+<section class="panel"><div class="line"><span>Upstream</span><strong id="upstream">—</strong></div><div class="line"><span>TC ingress priority</span><strong>1</strong></div><div class="line"><span>Classifier</span><strong id="attached">—</strong></div><div class="line"><span>Background service</span><strong id="service">—</strong></div><div class="line"><span>SELinux</span><strong id="selinux">—</strong></div></section>
+<section class="notice"><span class="notice-icon">ⓘ</span><p>Use only on networks you're permitted to share. The module automatically reattaches when an active Wi-Fi upstream changes. Android's native filters are preserved.</p></section>
+<p class="foot">TTLFix 1.0.0 · TC / eBPF</p>
+</main><script src="app.js"></script></body></html>

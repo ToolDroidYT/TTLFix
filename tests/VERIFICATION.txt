@@ -1,0 +1,8 @@
+Host verification:
+PASS ELF64 little-endian, eBPF relocatable object, classifier and license sections.
+PASS 44-instruction bytecode interpreter: rewrite, IPv4 checksum, ignored packets, truncation, helper errors.
+PASS mocked controller: default off, enable/disable, reattachment, upstream migration, conflict detection, native preservation, cleanup.
+PASS JavaScript bridge unit test: status and toggle.
+PASS shell and JavaScript syntax.
+NOT RUN browser screenshot/integration test (Chromium executable unavailable).
+NOT RUN physical Android installation and kernel verifier for packaged object.

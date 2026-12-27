@@ -1,0 +1,151 @@
+#!/system/bin/sh
+# Only the service reconciles kernel state. UI/Action atomically change config.
+MODDIR=$(cd "${0%/*}/.." && pwd)
+PATH=/system/bin:/system_ext/bin:/vendor/bin:/product/bin:/data/adb/ksu/bin:$PATH
+export PATH
+umask 077
+STATE=/data/adb/ttlfix-config
+PIN=/sys/fs/bpf/ttlfix_ksu
+OBJ="$MODDIR/bin/ttlfix.bpf.o"
+PREF=1
+HANDLE=0x544c
+mkdir -p "$STATE" || exit 1
+
+running() {
+    pid=$(cat "$STATE/pid" 2>/dev/null) || return 1
+    case "$pid" in ''|*[!0-9]*) return 1;; esac
+    kill -0 "$pid" 2>/dev/null || return 1
+    [ "$(cat "$STATE/bootid" 2>/dev/null)" = "$(cat /proc/sys/kernel/random/boot_id 2>/dev/null)" ] || return 1
+    tr '\000' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -Fq "$MODDIR/bin/ttlfixctl.sh daemon"
+}
+enabled() { [ "$(cat "$STATE/enabled" 2>/dev/null)" = 1 ]; }
+set_enabled() {
+    printf '%s\n' "$1" > "$STATE/enabled.$$" &&
+    mv -f "$STATE/enabled.$$" "$STATE/enabled"
+}
+status_write() {
+    printf 'state=%s\nupstream=%s\nattached=%s\ndetail=%s\n' "$1" "$2" "$3" "$4" > "$STATE/status.$$" &&
+    mv -f "$STATE/status.$$" "$STATE/status"
+}
+# Restrict to Android Wi-Fi interface names; nothing from dumpsys is executed.
+valid_iface() {
+    case "$1" in wlan[0-9]*) case "${1#wlan}" in *[!0-9]*) return 1;; *) return 0;; esac;; *) return 1;; esac
+}
+filters() { tc filter show dev "$1" ingress 2>/dev/null; }
+owned() {
+    filters "$1" | awk '$1=="filter" && $2=="protocol" && $3=="ip" && $4=="pref" && $5=="1" && $0 ~ /handle 0x544c ttlfix_ksu:\[\*fsobj\]/ {found=1} END {exit !found}'
+}
+occupied() {
+    filters "$1" | awk '$1=="filter" && $2=="protocol" && $3=="ip" && $4=="pref" && $5=="1" {found=1} END {exit !found}'
+}
+detach_except() {
+    # Never delete qdiscs, whole priorities, or unrecognized handles.
+    for p in /sys/class/net/wlan*; do
+        [ -e "$p" ] || continue
+        i=${p##*/}
+        valid_iface "$i" || continue
+        [ "$i" = "$1" ] && continue
+        filters "$i" >/dev/null || { [ ! -e "$p" ] && continue; return 1; }
+        if owned "$i"; then
+            tc filter del dev "$i" ingress protocol ip pref "$PREF" handle "$HANDLE" bpf >/dev/null 2>&1 || return 1
+            owned "$i" && return 1
+        fi
+    done
+    return 0
+}
+upstream() {
+    # Tethering dump is authoritative, not the default route (Android policy routing).
+    dump=$(dumpsys -t 4 tethering 2>/dev/null) || return 1
+    printf '%s\n' "$dump" | grep -q ' - TetheredState - lastError = 0' || return 1
+    candidate=$(printf '%s\n' "$dump" | sed -n 's/^[[:space:]]*Current upstream interface(s): \[\(wlan[0-9][0-9]*\)\][[:space:]]*$/\1/p' | head -n 1)
+    valid_iface "$candidate" || return 1
+    [ -e "/sys/class/net/$candidate" ] || return 1
+    printf '%s\n' "$candidate"
+}
+reconcile() {
+    if ! command -v tc >/dev/null || ! command -v bpftool >/dev/null; then
+        status_write error - no "System tc or bpftool not found"; return
+    fi
+    if [ -e "$MODDIR/disable" ] || [ -e "$MODDIR/remove" ] || [ -e "$STATE/stop" ] || ! enabled; then
+        if detach_except ""; then status_write disabled - no "TTL rewriting is off"
+        else status_write error - unknown "Could not remove owned filter"; fi
+        return
+    fi
+    iface=$(upstream) || iface=
+    if ! detach_except "$iface"; then
+        status_write error - unknown "Could not remove old owned filter"; return
+    fi
+    if [ -z "$iface" ]; then
+        status_write waiting - no "Start Wi-Fi tethering"; return
+    fi
+    if owned "$iface"; then
+        status_write active "$iface" yes "Owned classifier attached"; return
+    fi
+    if occupied "$iface"; then
+        status_write conflict "$iface" no "Priority 1 occupied; remove only your previous manual filter"; return
+    fi
+    if ! tc qdisc show dev "$iface" 2>/dev/null | grep -q 'qdisc clsact '; then
+        status_write waiting "$iface" no "Waiting for Android clsact"; return
+    fi
+    if [ ! -e "$PIN" ]; then
+        if ! bpftool prog load "$OBJ" "$PIN" type classifier > "$STATE/load.log" 2>&1; then
+            status_write error "$iface" no "BPF load failed; see load.log"; return
+        fi
+    fi
+    if ! bpftool prog show pinned "$PIN" > "$STATE/pin.log" 2>&1 ||
+        ! grep -q 'sched_cls.*name ttlfix' "$STATE/pin.log"; then
+        status_write error "$iface" no "Unexpected pinned program"; return
+    fi
+    if ! tc filter add dev "$iface" ingress protocol ip pref "$PREF" handle "$HANDLE" bpf da object-pinned "$PIN" > "$STATE/attach.log" 2>&1; then
+        status_write error "$iface" no "TC attachment failed; see attach.log"; return
+    fi
+    if owned "$iface"; then
+        status_write active "$iface" yes "Owned classifier attached"
+    else
+        status_write error "$iface" unknown "Attachment identity not confirmed"
+    fi
+}
+case "${1:-status}" in
+    on) set_enabled 1 && printf 'Enabled; service will reconcile shortly.\n';;
+    off) set_enabled 0 && printf 'Disabled; service will reconcile shortly.\n';;
+    toggle) if enabled; then set_enabled 0; echo Disabled; else set_enabled 1; echo Enabled; fi;;
+    status)
+        if enabled; then echo enabled=1; else echo enabled=0; fi
+        if [ -r "$STATE/status" ]; then cat "$STATE/status"; else status_write waiting - no "Waiting for service"; cat "$STATE/status"; fi
+        if running; then echo service=running; else echo service=stopped; fi
+        printf 'selinux=%s\n' "$(getenforce 2>/dev/null || echo Unknown)"
+        ;;
+    daemon)
+        # service.sh starts one instance per boot; guard against a second invocation.
+        if running; then exit 0; fi
+        cat /proc/sys/kernel/random/boot_id > "$STATE/bootid"
+        echo $$ > "$STATE/pid"
+        trap 'detach_except ""; rm -f "$STATE/pid"; exit 0' TERM INT HUP
+        while [ -d "$MODDIR" ] && [ ! -e "$STATE/stop" ] && [ ! -e "$MODDIR/remove" ]; do
+            reconcile
+            sleep 4
+        done
+        detach_except ""
+        rm -f "$STATE/pid"
+        ;;
+    cleanup)
+        set_enabled 0
+        touch "$STATE/stop"
+        # Let service finish its current reconciliation before deleting the pin.
+        n=0
+        while running && [ "$n" -lt 15 ]; do
+            sleep 1; n=$((n+1))
+        done
+        if running; then
+            echo "Service still running; reboot before final cleanup" >&2; exit 1
+        fi
+        detach_except "" || exit 1
+        if [ -e "$PIN" ]; then
+            bpftool prog show pinned "$PIN" 2>/dev/null | grep -q 'sched_cls.*name ttlfix' || exit 1
+            rm -f "$PIN" || exit 1
+        fi
+        rm -f "$STATE/enabled" "$STATE/status" "$STATE/pid" "$STATE/bootid" "$STATE/stop" "$STATE/load.log" "$STATE/pin.log" "$STATE/attach.log"
+        rmdir "$STATE" 2>/dev/null || :
+        ;;
+    *) echo "Usage: ttlfixctl.sh on|off|toggle|status|daemon|cleanup" >&2; exit 2;;
+esac

@@ -1,0 +1,6 @@
+id=ttlfix
+name=TTLFix
+version=1.0.0
+versionCode=100
+author=ToolDroid
+description=IPv4 TTL correction via TC/eBPF for authorized Wi-Fi tethering. Runtime toggle and automatic reattachment.
