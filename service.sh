@@ -1,6 +1,5 @@
 #!/system/bin/sh
 MODDIR=${0%/*}
-STATE=/data/adb/ttlfix-config
 while [ "$(getprop sys.boot_completed)" != 1 ]; do
 	[ -e "$MODDIR/remove" ] && exit 0
 	sleep 2
